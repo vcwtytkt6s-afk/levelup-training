@@ -9,7 +9,7 @@
   <style>
     :root {
       --bg: #070b14;
-      --panel: rgba(11, 20, 38, 0.9);
+      --panel: rgba(11, 20, 38, 0.92);
       --panel-border: rgba(0, 216, 255, 0.45);
       --cyan: #00d8ff;
       --cyan-dim: rgba(0, 216, 255, 0.14);
@@ -102,11 +102,11 @@
     .sound-toggle {
       font-size: 12px;
       font-weight: 700;
-      padding: 4px 10px;
+      padding: 5px 11px;
       border-radius: 4px;
-      border: 1px solid rgba(0, 216, 255, 0.45);
-      background: rgba(0, 216, 255, 0.12);
-      color: var(--cyan);
+      border: 1px solid var(--cyan);
+      background: rgba(0, 216, 255, 0.18);
+      color: #ffffff;
       cursor: pointer;
     }
 
@@ -171,7 +171,7 @@
     }
 
     .timer-panel {
-      border: 1px solid rgba(255, 209, 102, 0.4);
+      border: 1px solid rgba(255, 209, 102, 0.45);
       background: rgba(16, 24, 42, 0.92);
       border-radius: 6px;
       padding: 12px 16px;
@@ -553,7 +553,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "solo_leveling_training_v3";
+    const STORAGE_KEY = "solo_leveling_training_v4";
 
     const defaultState = {
       level: 1,
@@ -577,6 +577,7 @@
       try {
         const raw =
           localStorage.getItem(STORAGE_KEY) ||
+          localStorage.getItem("solo_leveling_training_v3") ||
           localStorage.getItem("solo_leveling_training_v2") ||
           localStorage.getItem("solo_leveling_training_v1");
         if (!raw) return { ...defaultState };
@@ -590,7 +591,7 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
-    /* ---- 効果音（Web Audio API）＆ システムガイダンス読み上げ ---- */
+    /* ---- 効果音＆ガイダンス読み上げ ---- */
     function unlockAudio() {
       if (!state.soundEnabled) return null;
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -604,7 +605,7 @@
       return audioCtx;
     }
 
-    function playTone(freq, startOffset, duration, type = "sine", volume = 0.22) {
+    function playTone(freq, startOffset, duration, type = "sine", volume = 0.25) {
       if (!state.soundEnabled) return;
       const ctx = unlockAudio();
       if (!ctx) return;
@@ -625,17 +626,17 @@
     }
 
     function playTapSound() {
-      playTone(740, 0, 0.055, "triangle", 0.16);
+      playTone(780, 0, 0.06, "triangle", 0.22);
     }
 
     function playQuestCompleteSound() {
-      playTone(660, 0, 0.1, "sine", 0.2);
-      playTone(990, 0.1, 0.16, "sine", 0.22);
+      playTone(660, 0, 0.1, "sine", 0.24);
+      playTone(990, 0.11, 0.18, "sine", 0.26);
     }
 
     function playAlertSound() {
-      playTone(880, 0, 0.22, "sine", 0.25);
-      playTone(1174.66, 0.26, 0.28, "sine", 0.25);
+      playTone(880, 0, 0.22, "sine", 0.28);
+      playTone(1174.66, 0.26, 0.3, "sine", 0.28);
       if (navigator.vibrate) {
         navigator.vibrate([200, 100, 200]);
       }
