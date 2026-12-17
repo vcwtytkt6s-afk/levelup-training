@@ -73,7 +73,7 @@
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      align-items: baseline;
+      align-items: center;
       gap: 8px;
     }
 
@@ -81,6 +81,12 @@
       margin: 0;
       font-size: 20px;
       letter-spacing: 0.06em;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .rank-badge {
@@ -91,6 +97,23 @@
       border: 1px solid var(--gold);
       color: var(--gold);
       background: rgba(255, 209, 102, 0.1);
+    }
+
+    .sound-toggle {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 4px;
+      border: 1px solid rgba(0, 216, 255, 0.45);
+      background: rgba(0, 216, 255, 0.12);
+      color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .sound-toggle.muted {
+      border-color: rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
     }
 
     .status-grid {
@@ -147,7 +170,6 @@
       transition: width 0.35s ease;
     }
 
-    /* タイマーパネル */
     .timer-panel {
       border: 1px solid rgba(255, 209, 102, 0.4);
       background: rgba(16, 24, 42, 0.92);
@@ -445,7 +467,10 @@
       <div class="system-tag">NOTIFICATION // PLAYER STATUS</div>
       <div class="title-row">
         <h1>覚醒トレーニング・システム</h1>
-        <div class="rank-badge" id="rankBadge">E級プレイヤー</div>
+        <div class="header-right">
+          <button class="sound-toggle" id="soundToggleBtn" onclick="toggleSound()">音声: ON</button>
+          <div class="rank-badge" id="rankBadge">E級プレイヤー</div>
+        </div>
       </div>
 
       <div class="status-grid">
@@ -478,7 +503,6 @@
       </div>
     </div>
 
-    <!-- セット間休憩タイマー -->
     <div class="timer-panel">
       <div class="timer-left">
         <div>
@@ -529,7 +553,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "solo_leveling_training_v2";
+    const STORAGE_KEY = "solo_leveling_training_v3";
 
     const defaultState = {
       level: 1,
@@ -540,16 +564,21 @@
       streak: 0,
       lastClearDate: null,
       course: "balance",
-      completedIds: []
+      completedIds: [],
+      soundEnabled: true
     };
 
     let state = loadState();
     let timerInterval = null;
     let remainingSec = 0;
+    let audioCtx = null;
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("solo_leveling_training_v1");
+        const raw =
+          localStorage.getItem(STORAGE_KEY) ||
+          localStorage.getItem("solo_leveling_training_v2") ||
+          localStorage.getItem("solo_leveling_training_v1");
         if (!raw) return { ...defaultState };
         return { ...defaultState, ...JSON.parse(raw) };
       } catch {
@@ -561,31 +590,121 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
+    /* ---- 効果音（Web Audio API）＆ システムガイダンス読み上げ ---- */
+    function unlockAudio() {
+      if (!state.soundEnabled) return null;
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return null;
+      if (!audioCtx) {
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, startOffset, duration, type = "sine", volume = 0.22) {
+      if (!state.soundEnabled) return;
+      const ctx = unlockAudio();
+      if (!ctx) return;
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+
+      const now = ctx.currentTime + startOffset;
+      gain.gain.setValueAtTime(volume, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    function playTapSound() {
+      playTone(740, 0, 0.055, "triangle", 0.16);
+    }
+
+    function playQuestCompleteSound() {
+      playTone(660, 0, 0.1, "sine", 0.2);
+      playTone(990, 0.1, 0.16, "sine", 0.22);
+    }
+
+    function playAlertSound() {
+      playTone(880, 0, 0.22, "sine", 0.25);
+      playTone(1174.66, 0.26, 0.28, "sine", 0.25);
+      if (navigator.vibrate) {
+        navigator.vibrate([200, 100, 200]);
+      }
+    }
+
+    function speakGuidance(text) {
+      if (!state.soundEnabled) return;
+      if (!("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "ja-JP";
+        utter.rate = 1.05;
+        utter.pitch = 0.92;
+        utter.volume = 1.0;
+
+        const voices = window.speechSynthesis.getVoices();
+        const jaVoice = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("ja"));
+        if (jaVoice) {
+          utter.voice = jaVoice;
+        }
+        window.speechSynthesis.speak(utter);
+      } catch {
+        // 読み上げ非対応環境では無視
+      }
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      saveState();
+      updateSoundButton();
+      if (state.soundEnabled) {
+        unlockAudio();
+        playTapSound();
+        speakGuidance("システム音声をオンにしました。");
+      } else if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function updateSoundButton() {
+      const btn = document.getElementById("soundToggleBtn");
+      if (!btn) return;
+      if (state.soundEnabled) {
+        btn.textContent = "音声: ON";
+        btn.classList.remove("muted");
+      } else {
+        btn.textContent = "音声: OFF";
+        btn.classList.add("muted");
+      }
+    }
+
+    // 画面内の全ボタンのタップ直後に音を鳴らす
+    document.addEventListener(
+      "pointerdown",
+      (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        unlockAudio();
+        playTapSound();
+      },
+      { passive: true }
+    );
+
     /* ---- セット間休憩タイマー ---- */
     function formatTime(sec) {
       const m = Math.floor(sec / 60);
       const s = sec % 60;
       return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-    }
-
-    function playAlertSound() {
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        [0, 0.22].forEach((delay) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.value = 880;
-          gain.gain.setValueAtTime(0.15, ctx.currentTime + delay);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.18);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + delay);
-          osc.stop(ctx.currentTime + delay + 0.18);
-        });
-      } catch {
-        // 音声再生非対応環境では無視
-      }
     }
 
     function startTimer(seconds) {
@@ -594,6 +713,7 @@
       const display = document.getElementById("timerDisplay");
       display.textContent = formatTime(remainingSec);
       display.className = "timer-display running";
+      speakGuidance(`${seconds}秒の休憩タイマーを開始します。`);
 
       timerInterval = setInterval(() => {
         remainingSec -= 1;
@@ -603,6 +723,7 @@
           display.textContent = "00:00";
           display.className = "timer-display finished";
           playAlertSound();
+          speakGuidance("休憩時間が終了しました。次のセットを開始してください。");
           return;
         }
         display.textContent = formatTime(remainingSec);
@@ -830,18 +951,17 @@
         return;
       }
 
+      const prevLevel = state.level;
       state.completedIds.push(questId);
       state.exp += q.exp;
       state[q.stat] += q.statGain;
 
-      let leveledUp = false;
       while (state.exp >= getRequiredExp(state.level)) {
         state.exp -= getRequiredExp(state.level);
         state.level += 1;
         state.str += 1;
         state.agi += 1;
         state.vit += 1;
-        leveledUp = true;
       }
 
       const allDone = quests.every((item) => state.completedIds.includes(item.id));
@@ -856,25 +976,38 @@
           state.str += 1;
           state.agi += 1;
           state.vit += 1;
-          leveledUp = true;
         }
       }
+
+      const leveledUp = state.level > prevLevel;
+      const gainedLevels = state.level - prevLevel;
 
       saveState();
       render();
 
       if (leveledUp) {
+        playAlertSound();
         openModal(
           "SYSTEM // LEVEL UP",
           `LEVEL ${state.level} 到達`,
           `称号：${getRank(state.level)}／全能力値が上昇し、次のクエスト負荷が更新されました。`
         );
+        const levelMsg =
+          gainedLevels > 1
+            ? `システム通知。レベルが${gainedLevels}上がり、レベル${state.level}になりました。`
+            : `システム通知。レベルが${state.level}に上がりました。能力値が上昇しました。`;
+        speakGuidance(levelMsg);
       } else if (allDone) {
+        playQuestCompleteSound();
         openModal(
           "QUEST COMPLETE",
           "全ミッション達成 (+25 BONUS EXP)",
           "本日のクエストを完遂しました。連続達成記録が更新されています。"
         );
+        speakGuidance("全ミッションを達成しました。ボーナス経験値を獲得しました。");
+      } else {
+        playQuestCompleteSound();
+        speakGuidance(`クエスト達成。${q.exp}の経験値を獲得しました。`);
       }
     }
 
@@ -892,11 +1025,14 @@
       state.exp = 0;
       saveState();
       render();
+      playAlertSound();
+      speakGuidance(`システム通知。レベルが${state.level}に上がりました。`);
     }
 
     function resetAllData() {
       state = { ...defaultState };
       saveState();
+      updateSoundButton();
       selectCourse("balance");
     }
 
@@ -949,6 +1085,10 @@
       });
     }
 
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.getVoices();
+    }
+    updateSoundButton();
     selectCourse(state.course);
   </script>
 </body>
