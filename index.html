@@ -17,7 +17,7 @@
       --red: #ff4d6d;
       --green: #2ec4b6;
       --text: #e6f4ff;
-      --muted: #8aa4bd;
+      --muted: #aec6da;
     }
 
     * {
@@ -78,8 +78,16 @@
 
     h1 {
       margin: 0;
-      font-size: 20px;
-      letter-spacing: 0.06em;
+      font-size: clamp(17px, 5vw, 20px);
+      line-height: 1.35;
+      letter-spacing: 0.04em;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+
+    button:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 2px;
     }
 
     .header-right {
@@ -284,6 +292,9 @@
     }
 
     .timer-panel {
+      position: sticky;
+      top: 8px;
+      z-index: 20;
       border: 1px solid rgba(255, 209, 102, 0.45);
       background: rgba(16, 24, 42, 0.92);
       border-radius: 6px;
@@ -333,6 +344,7 @@
     }
 
     .t-btn {
+      min-height: 44px;
       padding: 6px 11px;
       border-radius: 4px;
       border: 1px solid rgba(0, 216, 255, 0.35);
@@ -361,6 +373,7 @@
     }
 
     .course-btn {
+      min-height: 48px;
       flex: 1 1 140px;
       background: var(--panel);
       color: var(--text);
@@ -379,10 +392,16 @@
     }
 
     .course-btn.active {
-      border-color: var(--cyan);
-      background: rgba(0, 216, 255, 0.22);
+      border: 2px solid var(--cyan);
+      background: #075e75;
       color: #ffffff;
-      box-shadow: 0 0 14px rgba(0, 216, 255, 0.22);
+      box-shadow: 0 0 14px rgba(0, 216, 255, 0.35), inset 0 0 0 1px rgba(255,255,255,0.25);
+    }
+
+    .course-btn.active::after {
+      content: " ●選択中";
+      font-size: 11px;
+      color: #bff3ff;
     }
 
     .quest-panel {
@@ -472,6 +491,7 @@
     }
 
     .complete-btn {
+      min-height: 44px;
       flex-shrink: 0;
       padding: 8px 13px;
       border-radius: 4px;
@@ -540,6 +560,32 @@
       margin-bottom: 16px;
     }
 
+    .quest-progress {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    .help-panel {
+      margin-top: 14px;
+      border: 1px solid rgba(0, 216, 255, 0.28);
+      background: var(--panel);
+      border-radius: 6px;
+      padding: 13px 16px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .help-panel summary {
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+    }
+
     .modal-btn {
       padding: 9px 18px;
       border-radius: 4px;
@@ -605,29 +651,42 @@
         <button class="t-btn" onclick="startTimer(45)">45秒</button>
         <button class="t-btn" onclick="startTimer(60)">60秒</button>
         <button class="t-btn" onclick="startTimer(90)">90秒</button>
-        <button class="t-btn stop" onclick="stopTimer()">停止</button>
+        <button class="t-btn" id="pauseTimerBtn" onclick="togglePauseTimer()" disabled>一時停止</button>
+        <button class="t-btn stop" id="stopTimerBtn" onclick="stopTimer()" disabled>停止</button>
       </div>
     </div>
 
-    <div class="course-bar" role="tablist" aria-label="トレーニングコース">
-      <button class="course-btn active" data-course="balance" onclick="selectCourse('balance')">バランス</button>
-      <button class="course-btn" data-course="muscle" onclick="selectCourse('muscle')">筋トレ特化</button>
-      <button class="course-btn" data-course="endurance" onclick="selectCourse('endurance')">持久力強化</button>
-      <button class="course-btn" data-course="fatloss" onclick="selectCourse('fatloss')">減量・燃焼</button>
+    <div class="course-bar" role="group" aria-label="トレーニングコース">
+      <button class="course-btn active" data-course="balance" aria-pressed="true" onclick="selectCourse('balance')">バランス</button>
+      <button class="course-btn" data-course="muscle" aria-pressed="false" onclick="selectCourse('muscle')">筋トレ特化</button>
+      <button class="course-btn" data-course="endurance" aria-pressed="false" onclick="selectCourse('endurance')">持久力強化</button>
+      <button class="course-btn" data-course="fatloss" aria-pressed="false" onclick="selectCourse('fatloss')">減量・燃焼</button>
     </div>
 
     <div class="quest-panel">
       <div class="quest-header">
         <h2 class="quest-title" id="questHeading">本日のクエスト</h2>
+        <span class="quest-progress" id="questProgress">0 / 5 完了</span>
         <span class="difficulty-pill" id="difficultyPill">難易度: 初期 (Lv.1)</span>
       </div>
       <div class="quest-list" id="questList"></div>
     </div>
+
+    <details class="help-panel">
+      <summary>ルールと注意</summary>
+      <ul>
+        <li>その日のクエストをすべて達成すると、連続達成が1日増えて25 EXPのボーナスが入ります。</li>
+        <li>日付が変わると、その日の達成チェックは自動で外れます。獲得済みのEXPや能力値は残ります。</li>
+        <li>コースを変えても、達成済みの記録はコースごとに保持されます。</li>
+        <li>記録はこのブラウザ内に保存されます。ブラウザのサイトデータを消すと記録も消えます。</li>
+        <li>痛みや強い違和感がある場合は中止してください。回数は目安で、無理のない範囲で調整してください。</li>
+      </ul>
+    </details>
   </div>
 
   <!-- 設定ドロワー（右上バーガーメニュー） -->
   <div class="menu-backdrop" id="settingsBackdrop" onclick="handleBackdropClick(event)">
-    <div class="settings-drawer" role="dialog" aria-label="設定">
+    <div class="settings-drawer" role="dialog" aria-modal="true" aria-label="設定">
       <div class="drawer-header">
         <div class="drawer-title">SYSTEM // SETTINGS</div>
         <button class="close-drawer-btn" onclick="closeSettingsMenu()">閉じる</button>
@@ -637,7 +696,7 @@
         <div class="setting-group-label">サウンド・音声ガイダンス</div>
         <button class="setting-item-btn" onclick="toggleSound()">
           <span>システム音声・読み上げ</span>
-          <span class="status-badge" id="soundStatusBadge">ON</span>
+          <span class="status-badge off" id="soundStatusBadge">OFF</span>
         </button>
       </div>
 
@@ -645,9 +704,6 @@
         <div class="setting-group-label">クエスト・データ管理</div>
         <button class="setting-item-btn" onclick="resetTodayQuests()">
           <span>今日の達成状況をリセット</span>
-        </button>
-        <button class="setting-item-btn" onclick="debugLevelUp()">
-          <span>+1 レベルアップ（試作確認用）</span>
         </button>
         <button class="setting-item-btn danger" onclick="resetAllData()">
           <span>全データ初期化</span>
@@ -678,11 +734,14 @@
       lastClearDate: null,
       course: "balance",
       completedIds: [],
-      soundEnabled: true
+      rewardedIds: [],
+      lastQuestDate: null,
+      soundEnabled: false
     };
 
     let state = loadState();
     let timerInterval = null;
+    let timerPaused = false;
     let remainingSec = 0;
     let audioCtx = null;
 
@@ -705,6 +764,28 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
+    function localDateString(date = new Date()) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function ensureDailyReset() {
+      const today = localDateString();
+      if (!state.lastQuestDate) {
+        state.lastQuestDate = today;
+        saveState();
+        return;
+      }
+      if (state.lastQuestDate !== today) {
+        state.completedIds = [];
+        state.rewardedIds = [];
+        state.lastQuestDate = today;
+        saveState();
+      }
+    }
+
     /* ---- 設定メニュー開閉 ---- */
     function openSettingsMenu() {
       document.getElementById("settingsBackdrop").classList.add("show");
@@ -713,6 +794,12 @@
     function closeSettingsMenu() {
       document.getElementById("settingsBackdrop").classList.remove("show");
     }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      closeSettingsMenu();
+      closeModal();
+    });
 
     function handleBackdropClick(e) {
       if (e.target.id === "settingsBackdrop") {
@@ -837,27 +924,61 @@
       return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
     }
 
+    function updateTimerButtons() {
+      const pauseBtn = document.getElementById("pauseTimerBtn");
+      const stopBtn = document.getElementById("stopTimerBtn");
+      const active = remainingSec > 0;
+      if (pauseBtn) {
+        pauseBtn.disabled = !active;
+        pauseBtn.textContent = timerPaused ? "再開" : "一時停止";
+      }
+      if (stopBtn) stopBtn.disabled = !active;
+    }
+
+    function tickTimer() {
+      remainingSec -= 1;
+      const display = document.getElementById("timerDisplay");
+      if (remainingSec <= 0) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        timerPaused = false;
+        display.textContent = "00:00";
+        display.className = "timer-display finished";
+        updateTimerButtons();
+        playAlertSound();
+        speakGuidance("休憩時間が終了しました。次のセットを開始してください。");
+        return;
+      }
+      display.textContent = formatTime(remainingSec);
+    }
+
     function startTimer(seconds) {
       stopTimer();
+      timerPaused = false;
       remainingSec = seconds;
       const display = document.getElementById("timerDisplay");
       display.textContent = formatTime(remainingSec);
       display.className = "timer-display running";
       speakGuidance(`${seconds}秒の休憩タイマーを開始します。`);
 
-      timerInterval = setInterval(() => {
-        remainingSec -= 1;
-        if (remainingSec <= 0) {
-          clearInterval(timerInterval);
-          timerInterval = null;
-          display.textContent = "00:00";
-          display.className = "timer-display finished";
-          playAlertSound();
-          speakGuidance("休憩時間が終了しました。次のセットを開始してください。");
-          return;
-        }
-        display.textContent = formatTime(remainingSec);
-      }, 1000);
+      updateTimerButtons();
+      timerInterval = setInterval(tickTimer, 1000);
+    }
+
+    function togglePauseTimer() {
+      if (remainingSec <= 0) return;
+      const display = document.getElementById("timerDisplay");
+      if (timerPaused) {
+        timerPaused = false;
+        display.className = "timer-display running";
+        timerInterval = setInterval(tickTimer, 1000);
+      } else {
+        timerPaused = true;
+        clearInterval(timerInterval);
+        timerInterval = null;
+        display.className = "timer-display";
+      }
+      updateTimerButtons();
     }
 
     function stopTimer() {
@@ -865,10 +986,14 @@
         clearInterval(timerInterval);
         timerInterval = null;
       }
+      timerPaused = false;
       remainingSec = 0;
       const display = document.getElementById("timerDisplay");
-      display.textContent = "00:00";
-      display.className = "timer-display";
+      if (display) {
+        display.textContent = "00:00";
+        display.className = "timer-display";
+      }
+      updateTimerButtons();
     }
 
     /* ---- ステータス・難易度 ---- */
@@ -1061,12 +1186,15 @@
       state.course = course;
       saveState();
       document.querySelectorAll(".course-btn").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.course === course);
+        const selected = btn.dataset.course === course;
+        btn.classList.toggle("active", selected);
+        btn.setAttribute("aria-pressed", String(selected));
       });
       render();
     }
 
     function toggleQuest(questId) {
+      ensureDailyReset();
       const quests = buildQuests(state.course, state.level);
       const q = quests.find((item) => item.id === questId);
       if (!q) return;
@@ -1074,8 +1202,12 @@
       const idx = state.completedIds.indexOf(questId);
       if (idx >= 0) {
         state.completedIds.splice(idx, 1);
-        state.exp = Math.max(0, state.exp - q.exp);
-        state[q.stat] = Math.max(10, state[q.stat] - q.statGain);
+        const rewardIdx = state.rewardedIds.indexOf(questId);
+        if (rewardIdx >= 0) {
+          state.rewardedIds.splice(rewardIdx, 1);
+          state.exp = Math.max(0, state.exp - q.exp);
+          state[q.stat] = Math.max(10, state[q.stat] - q.statGain);
+        }
         saveState();
         render();
         return;
@@ -1083,8 +1215,12 @@
 
       const prevLevel = state.level;
       state.completedIds.push(questId);
-      state.exp += q.exp;
-      state[q.stat] += q.statGain;
+      const alreadyRewarded = state.rewardedIds.includes(questId);
+      if (!alreadyRewarded) {
+        state.rewardedIds.push(questId);
+        state.exp += q.exp;
+        state[q.stat] += q.statGain;
+      }
 
       while (state.exp >= getRequiredExp(state.level)) {
         state.exp -= getRequiredExp(state.level);
@@ -1095,9 +1231,11 @@
       }
 
       const allDone = quests.every((item) => state.completedIds.includes(item.id));
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayStr = localDateString();
       if (allDone && state.lastClearDate !== todayStr) {
-        state.streak += 1;
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        state.streak = state.lastClearDate === localDateString(yesterday) ? state.streak + 1 : 1;
         state.lastClearDate = todayStr;
         state.exp += 25;
         while (state.exp >= getRequiredExp(state.level)) {
@@ -1137,32 +1275,35 @@
         speakGuidance("全ミッションを達成しました。ボーナス経験値を獲得しました。");
       } else {
         playQuestCompleteSound();
-        speakGuidance(`クエスト達成。${q.exp}の経験値を獲得しました。`);
+        speakGuidance(alreadyRewarded ? "クエスト達成を記録しました。" : `クエスト達成。${q.exp}の経験値を獲得しました。`);
       }
     }
 
     function resetTodayQuests() {
+      const ok = window.confirm(
+        "今日の達成チェックをすべて外しますか？\n獲得済みのEXP・能力値・連続達成は戻りません。"
+      );
+      if (!ok) return;
       state.completedIds = [];
+      state.lastQuestDate = localDateString();
       saveState();
       render();
       closeSettingsMenu();
-    }
-
-    function debugLevelUp() {
-      state.level += 1;
-      state.str += 2;
-      state.agi += 2;
-      state.vit += 2;
-      state.exp = 0;
-      saveState();
-      render();
-      closeSettingsMenu();
-      playAlertSound();
-      speakGuidance(`システム通知。レベルが${state.level}に上がりました。`);
     }
 
     function resetAllData() {
-      state = { ...defaultState };
+      const ok = window.confirm(
+        "全データを初期化しますか？\nレベル・EXP・能力値・連続達成・達成状況がすべて消え、元に戻せません。"
+      );
+      if (!ok) return;
+      [
+        STORAGE_KEY,
+        "solo_leveling_training_v4",
+        "solo_leveling_training_v3",
+        "solo_leveling_training_v2",
+        "solo_leveling_training_v1"
+      ].forEach((key) => localStorage.removeItem(key));
+      state = { ...defaultState, lastQuestDate: localDateString() };
       saveState();
       updateSoundBadge();
       selectCourse("balance");
@@ -1181,6 +1322,7 @@
     }
 
     function render() {
+      ensureDailyReset();
       const reqExp = getRequiredExp(state.level);
       const pct = Math.min(100, Math.round((state.exp / reqExp) * 100));
 
@@ -1189,11 +1331,13 @@
       document.getElementById("strVal").textContent = state.str;
       document.getElementById("agiVitVal").textContent = `${state.agi} / ${state.vit}`;
       document.getElementById("streakVal").textContent = `${state.streak}日`;
-      document.getElementById("expText").textContent = `${state.exp} / ${reqExp} EXP`;
+      document.getElementById("expText").textContent = `${state.exp} / ${reqExp} EXP（次まであと${Math.max(0, reqExp - state.exp)}）`;
       document.getElementById("expFill").style.width = `${pct}%`;
       document.getElementById("difficultyPill").textContent = getDifficultyLabel(state.level);
 
       const quests = buildQuests(state.course, state.level);
+      const doneCount = quests.filter((item) => state.completedIds.includes(item.id)).length;
+      document.getElementById("questProgress").textContent = `${doneCount} / ${quests.length} 完了`;
       const listEl = document.getElementById("questList");
       listEl.innerHTML = "";
 
@@ -1207,7 +1351,7 @@
               <div class="quest-name">${q.name} <span style="font-size:12px;color:var(--cyan);">(+${q.exp} EXP)</span></div>
               <div class="quest-target">目標：${q.target}</div>
             </div>
-            <button class="complete-btn" onclick="toggleQuest('${q.id}')">
+            <button class="complete-btn" aria-pressed="${done}" aria-label="${q.name}を${done ? "未達成に戻す" : "達成する"}" onclick="toggleQuest('${q.id}')">
               ${done ? "達成済み（取消）" : "達成する"}
             </button>
           </div>
