@@ -46,7 +46,7 @@
       box-shadow: 0 0 28px rgba(0, 216, 255, 0.14), inset 0 0 20px rgba(0, 216, 255, 0.05);
       border-radius: 6px;
       padding: 16px 18px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       position: relative;
       overflow: hidden;
     }
@@ -95,7 +95,7 @@
 
     .status-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
       gap: 10px;
       margin-top: 14px;
     }
@@ -147,6 +147,77 @@
       transition: width 0.35s ease;
     }
 
+    /* タイマーパネル */
+    .timer-panel {
+      border: 1px solid rgba(255, 209, 102, 0.4);
+      background: rgba(16, 24, 42, 0.92);
+      border-radius: 6px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .timer-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .timer-label {
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .timer-display {
+      font-size: 26px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+      min-width: 72px;
+    }
+
+    .timer-display.running {
+      color: var(--cyan);
+      text-shadow: 0 0 12px rgba(0, 216, 255, 0.6);
+    }
+
+    .timer-display.finished {
+      color: var(--gold);
+    }
+
+    .timer-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .t-btn {
+      padding: 6px 11px;
+      border-radius: 4px;
+      border: 1px solid rgba(0, 216, 255, 0.35);
+      background: rgba(0, 216, 255, 0.12);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .t-btn:hover {
+      background: rgba(0, 216, 255, 0.28);
+    }
+
+    .t-btn.stop {
+      border-color: rgba(255, 77, 109, 0.5);
+      background: rgba(255, 77, 109, 0.16);
+      color: #ff8fa3;
+    }
+
     .course-bar {
       display: flex;
       flex-wrap: wrap;
@@ -155,7 +226,7 @@
     }
 
     .course-btn {
-      flex: 1 1 150px;
+      flex: 1 1 140px;
       background: var(--panel);
       color: var(--text);
       border: 1px solid rgba(0, 216, 255, 0.28);
@@ -407,6 +478,23 @@
       </div>
     </div>
 
+    <!-- セット間休憩タイマー -->
+    <div class="timer-panel">
+      <div class="timer-left">
+        <div>
+          <div class="timer-label">REST TIMER</div>
+          <div class="timer-display" id="timerDisplay">00:00</div>
+        </div>
+      </div>
+      <div class="timer-controls">
+        <button class="t-btn" onclick="startTimer(30)">30秒</button>
+        <button class="t-btn" onclick="startTimer(45)">45秒</button>
+        <button class="t-btn" onclick="startTimer(60)">60秒</button>
+        <button class="t-btn" onclick="startTimer(90)">90秒</button>
+        <button class="t-btn stop" onclick="stopTimer()">停止</button>
+      </div>
+    </div>
+
     <div class="course-bar" role="tablist" aria-label="トレーニングコース">
       <button class="course-btn active" data-course="balance" onclick="selectCourse('balance')">バランス</button>
       <button class="course-btn" data-course="muscle" onclick="selectCourse('muscle')">筋トレ特化</button>
@@ -441,7 +529,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "solo_leveling_training_v1";
+    const STORAGE_KEY = "solo_leveling_training_v2";
 
     const defaultState = {
       level: 1,
@@ -456,10 +544,12 @@
     };
 
     let state = loadState();
+    let timerInterval = null;
+    let remainingSec = 0;
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("solo_leveling_training_v1");
         if (!raw) return { ...defaultState };
         return { ...defaultState, ...JSON.parse(raw) };
       } catch {
@@ -471,6 +561,66 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
+    /* ---- セット間休憩タイマー ---- */
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function playAlertSound() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        [0, 0.22].forEach((delay) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = 880;
+          gain.gain.setValueAtTime(0.15, ctx.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.18);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + delay);
+          osc.stop(ctx.currentTime + delay + 0.18);
+        });
+      } catch {
+        // 音声再生非対応環境では無視
+      }
+    }
+
+    function startTimer(seconds) {
+      stopTimer();
+      remainingSec = seconds;
+      const display = document.getElementById("timerDisplay");
+      display.textContent = formatTime(remainingSec);
+      display.className = "timer-display running";
+
+      timerInterval = setInterval(() => {
+        remainingSec -= 1;
+        if (remainingSec <= 0) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          display.textContent = "00:00";
+          display.className = "timer-display finished";
+          playAlertSound();
+          return;
+        }
+        display.textContent = formatTime(remainingSec);
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      remainingSec = 0;
+      const display = document.getElementById("timerDisplay");
+      display.textContent = "00:00";
+      display.className = "timer-display";
+    }
+
+    /* ---- ステータス・難易度 ---- */
     function getRequiredExp(level) {
       return Math.round(100 * Math.pow(1.25, level - 1));
     }
@@ -491,6 +641,7 @@
       return `難易度: 初期 (Lv.${level})`;
     }
 
+    /* ---- 種目生成 ---- */
     function getPushupSpec(level) {
       const sets = level >= 15 ? 5 : level >= 8 ? 4 : 3;
       if (level >= 16) {
@@ -535,21 +686,57 @@
       };
     }
 
+    function getBackSpec(level) {
+      const sets = level >= 12 ? 4 : 3;
+      if (level >= 12) {
+        return {
+          name: "タオル・ラットプル（広背筋収縮）＆スーパーマン",
+          target: `${sets}セット × ${12 + level}回`,
+          muscle: "鍛えられる部位：広背筋、僧帽筋下部、脊柱起立筋、三角筋後部",
+          tip: "うつ伏せでタオルを左右に強く引っ張りながら胸元へ引き寄せ、肩甲骨を背中の真ん中にギュッと寄せます。"
+        };
+      }
+      return {
+        name: "スーパーマン（背筋リフト）",
+        target: `${sets}セット × ${10 + level}回（頂点で2秒キープ）`,
+        muscle: "鍛えられる部位：脊柱起立筋（腰〜背中）、広背筋、大殿筋",
+        tip: "反動を使わず、首を痛めないように目線は床に向けたまま胸と太ももを軽く浮かせます。"
+      };
+    }
+
+    function getAbsSpec(level) {
+      const sets = level >= 12 ? 4 : 3;
+      if (level >= 10) {
+        return {
+          name: "バイシクルクランチ ＋ レッグレイズ",
+          target: `${sets}セット × 左右${12 + level}回 ＋ 脚上げ${10 + level}回`,
+          muscle: "鍛えられる部位：腹直筋（上下）、腹斜筋（わき腹）、腸腰筋",
+          tip: "対角の肘と膝を近づける際、上半身をしっかりねじります。腰が反らないよう下腹部に力を入れ続けます。"
+        };
+      }
+      return {
+        name: "クランチ（腹筋上部）",
+        target: `${sets}セット × ${12 + level * 2}回`,
+        muscle: "鍛えられる部位：腹直筋上部、腹横筋",
+        tip: "起き上がりきらず、肩甲骨が床から離れるところでおへそを覗き込むように背中を丸めます。"
+      };
+    }
+
     function getCoreSpec(level) {
       const sets = level >= 12 ? 4 : 3;
       if (level >= 10) {
         return {
-          name: "プランク ＋ レッグレイズ複合",
-          target: `${sets}セット（プランク${45 + level * 2}秒 ＋ 脚上げ${10 + level}回）`,
-          muscle: "鍛えられる部位：腹直筋下部、腹横筋、腸腰筋、体幹インナーマッスル",
-          tip: "腰が床から浮いて反らないよう、下腹部を薄く引き締めた状態を維持したまま足を上下させます。"
+          name: "プランク ＋ サイドプランク複合",
+          target: `${sets}セット（正面${45 + level * 2}秒 ＋ 左右各${20 + level}秒）`,
+          muscle: "鍛えられる部位：腹横筋、腹斜筋、脊柱起立筋、体幹インナーマッスル",
+          tip: "骨盤が左右に傾いたり落ちたりしないよう、呼吸を止めずに体の一直線を維持します。"
         };
       }
       return {
         name: "フロントプランク",
         target: `${sets}セット × ${30 + level * 3}秒`,
         muscle: "鍛えられる部位：腹直筋、腹横筋、脊柱起立筋、肩甲骨安定筋",
-        tip: "前腕とつま先で体を支え、頭・背中・かかとが一直線になる位置で呼吸を止めずにキープします。"
+        tip: "前腕とつま先で体を支え、頭・背中・かかとが一直線になる位置でキープします。"
       };
     }
 
@@ -576,13 +763,16 @@
       const scaleExp = (base) => Math.round(base * (1 + (level - 1) * 0.15));
       const push = getPushupSpec(level);
       const squat = getSquatSpec(level);
+      const back = getBackSpec(level);
+      const abs = getAbsSpec(level);
       const core = getCoreSpec(level);
 
       if (course === "muscle") {
         return [
           { id: "m1", ...push, exp: scaleExp(45), stat: "str", statGain: 1 + Math.floor(level / 5) },
-          { id: "m2", ...squat, exp: scaleExp(50), stat: "str", statGain: 1 + Math.floor(level / 5) },
-          { id: "m3", ...core, exp: scaleExp(40), stat: "vit", statGain: 1 }
+          { id: "m2", ...back, exp: scaleExp(45), stat: "str", statGain: 1 + Math.floor(level / 5) },
+          { id: "m3", ...squat, exp: scaleExp(50), stat: "str", statGain: 1 + Math.floor(level / 5) },
+          { id: "m4", ...abs, exp: scaleExp(40), stat: "vit", statGain: 1 }
         ];
       }
 
@@ -591,7 +781,8 @@
         return [
           { id: "e1", ...cardio, exp: scaleExp(55), stat: "agi", statGain: 1 + Math.floor(level / 4) },
           { id: "e2", ...squat, exp: scaleExp(40), stat: "vit", statGain: 1 },
-          { id: "e3", ...core, exp: scaleExp(40), stat: "agi", statGain: 1 }
+          { id: "e3", ...back, exp: scaleExp(35), stat: "vit", statGain: 1 },
+          { id: "e4", ...core, exp: scaleExp(40), stat: "agi", statGain: 1 }
         ];
       }
 
@@ -600,15 +791,18 @@
         return [
           { id: "f1", ...burn, exp: scaleExp(55), stat: "agi", statGain: 1 + Math.floor(level / 4) },
           { id: "f2", ...squat, exp: scaleExp(45), stat: "vit", statGain: 1 },
-          { id: "f3", ...push, exp: scaleExp(40), stat: "str", statGain: 1 }
+          { id: "f3", ...abs, exp: scaleExp(40), stat: "vit", statGain: 1 },
+          { id: "f4", ...push, exp: scaleExp(40), stat: "str", statGain: 1 }
         ];
       }
 
       const balCardio = getCardioSpec(level, false);
       return [
         { id: "b1", ...push, exp: scaleExp(40), stat: "str", statGain: 1 },
-        { id: "b2", ...squat, exp: scaleExp(40), stat: "vit", statGain: 1 },
-        { id: "b3", ...balCardio, exp: scaleExp(45), stat: "agi", statGain: 1 }
+        { id: "b2", ...back, exp: scaleExp(40), stat: "str", statGain: 1 },
+        { id: "b3", ...squat, exp: scaleExp(40), stat: "vit", statGain: 1 },
+        { id: "b4", ...abs, exp: scaleExp(35), stat: "vit", statGain: 1 },
+        { id: "b5", ...balCardio, exp: scaleExp(45), stat: "agi", statGain: 1 }
       ];
     }
 
