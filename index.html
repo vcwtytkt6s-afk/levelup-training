@@ -71,7 +71,6 @@
 
     .title-row {
       display: flex;
-      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
@@ -87,32 +86,146 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-shrink: 0;
     }
 
     .rank-badge {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       padding: 4px 10px;
       border-radius: 4px;
       border: 1px solid var(--gold);
       color: var(--gold);
       background: rgba(255, 209, 102, 0.1);
+      white-space: nowrap;
     }
 
-    .sound-toggle {
-      font-size: 12px;
+    .burger-btn {
+      width: 38px;
+      height: 36px;
+      border-radius: 5px;
+      border: 1px solid var(--panel-border);
+      background: rgba(0, 216, 255, 0.12);
+      color: var(--cyan);
+      font-size: 18px;
       font-weight: 700;
-      padding: 5px 11px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .burger-btn:hover {
+      background: rgba(0, 216, 255, 0.24);
+      border-color: var(--cyan);
+    }
+
+    /* 右上バーガー設定メニュー */
+    .menu-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      justify-content: flex-end;
+      z-index: 40;
+    }
+
+    .menu-backdrop.show {
+      display: flex;
+    }
+
+    .settings-drawer {
+      width: min(320px, 86vw);
+      height: 100%;
+      background: #091324;
+      border-left: 1px solid var(--panel-border);
+      box-shadow: -8px 0 32px rgba(0, 0, 0, 0.65);
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(0, 216, 255, 0.22);
+    }
+
+    .drawer-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--cyan);
+    }
+
+    .close-drawer-btn {
+      padding: 5px 10px;
       border-radius: 4px;
-      border: 1px solid var(--cyan);
-      background: rgba(0, 216, 255, 0.18);
-      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-size: 12px;
       cursor: pointer;
     }
 
-    .sound-toggle.muted {
-      border-color: rgba(255, 255, 255, 0.25);
-      background: rgba(255, 255, 255, 0.06);
+    .setting-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .setting-group-label {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    .setting-item-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 12px;
+      border-radius: 5px;
+      border: 1px solid rgba(0, 216, 255, 0.28);
+      background: rgba(6, 13, 26, 0.9);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .setting-item-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(0, 216, 255, 0.16);
+    }
+
+    .setting-item-btn.danger {
+      border-color: rgba(255, 77, 109, 0.45);
+      color: #ff9eb0;
+    }
+
+    .setting-item-btn.danger:hover {
+      background: rgba(255, 77, 109, 0.16);
+    }
+
+    .status-badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(0, 216, 255, 0.2);
+      color: var(--cyan);
+    }
+
+    .status-badge.off {
+      background: rgba(255, 255, 255, 0.1);
       color: var(--muted);
     }
 
@@ -380,29 +493,6 @@
       color: #9bf6ff;
     }
 
-    .footer-actions {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 10px;
-      margin-top: 16px;
-    }
-
-    .sub-btn {
-      padding: 8px 12px;
-      border-radius: 4px;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--muted);
-      font-size: 12px;
-      cursor: pointer;
-    }
-
-    .sub-btn:hover {
-      color: var(--text);
-      border-color: rgba(255, 255, 255, 0.4);
-    }
-
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -468,8 +558,8 @@
       <div class="title-row">
         <h1>覚醒トレーニング・システム</h1>
         <div class="header-right">
-          <button class="sound-toggle" id="soundToggleBtn" onclick="toggleSound()">音声: ON</button>
           <div class="rank-badge" id="rankBadge">E級プレイヤー</div>
+          <button class="burger-btn" id="burgerBtn" aria-label="設定メニューを開く" onclick="openSettingsMenu()">☰</button>
         </div>
       </div>
 
@@ -532,13 +622,36 @@
         <span class="difficulty-pill" id="difficultyPill">難易度: 初期 (Lv.1)</span>
       </div>
       <div class="quest-list" id="questList"></div>
+    </div>
+  </div>
 
-      <div class="footer-actions">
-        <button class="sub-btn" onclick="resetTodayQuests()">今日の達成状況をリセット</button>
-        <div>
-          <button class="sub-btn" onclick="debugLevelUp()">+1 レベルアップ（試作確認用）</button>
-          <button class="sub-btn" onclick="resetAllData()">全データ初期化</button>
-        </div>
+  <!-- 設定ドロワー（右上バーガーメニュー） -->
+  <div class="menu-backdrop" id="settingsBackdrop" onclick="handleBackdropClick(event)">
+    <div class="settings-drawer" role="dialog" aria-label="設定">
+      <div class="drawer-header">
+        <div class="drawer-title">SYSTEM // SETTINGS</div>
+        <button class="close-drawer-btn" onclick="closeSettingsMenu()">閉じる</button>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-group-label">サウンド・音声ガイダンス</div>
+        <button class="setting-item-btn" onclick="toggleSound()">
+          <span>システム音声・読み上げ</span>
+          <span class="status-badge" id="soundStatusBadge">ON</span>
+        </button>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-group-label">クエスト・データ管理</div>
+        <button class="setting-item-btn" onclick="resetTodayQuests()">
+          <span>今日の達成状況をリセット</span>
+        </button>
+        <button class="setting-item-btn" onclick="debugLevelUp()">
+          <span>+1 レベルアップ（試作確認用）</span>
+        </button>
+        <button class="setting-item-btn danger" onclick="resetAllData()">
+          <span>全データ初期化</span>
+        </button>
       </div>
     </div>
   </div>
@@ -553,7 +666,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "solo_leveling_training_v4";
+    const STORAGE_KEY = "solo_leveling_training_v5";
 
     const defaultState = {
       level: 1,
@@ -577,6 +690,7 @@
       try {
         const raw =
           localStorage.getItem(STORAGE_KEY) ||
+          localStorage.getItem("solo_leveling_training_v4") ||
           localStorage.getItem("solo_leveling_training_v3") ||
           localStorage.getItem("solo_leveling_training_v2") ||
           localStorage.getItem("solo_leveling_training_v1");
@@ -589,6 +703,21 @@
 
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    /* ---- 設定メニュー開閉 ---- */
+    function openSettingsMenu() {
+      document.getElementById("settingsBackdrop").classList.add("show");
+    }
+
+    function closeSettingsMenu() {
+      document.getElementById("settingsBackdrop").classList.remove("show");
+    }
+
+    function handleBackdropClick(e) {
+      if (e.target.id === "settingsBackdrop") {
+        closeSettingsMenu();
+      }
     }
 
     /* ---- 効果音＆ガイダンス読み上げ ---- */
@@ -667,7 +796,7 @@
     function toggleSound() {
       state.soundEnabled = !state.soundEnabled;
       saveState();
-      updateSoundButton();
+      updateSoundBadge();
       if (state.soundEnabled) {
         unlockAudio();
         playTapSound();
@@ -677,15 +806,15 @@
       }
     }
 
-    function updateSoundButton() {
-      const btn = document.getElementById("soundToggleBtn");
-      if (!btn) return;
+    function updateSoundBadge() {
+      const badge = document.getElementById("soundStatusBadge");
+      if (!badge) return;
       if (state.soundEnabled) {
-        btn.textContent = "音声: ON";
-        btn.classList.remove("muted");
+        badge.textContent = "ON";
+        badge.classList.remove("off");
       } else {
-        btn.textContent = "音声: OFF";
-        btn.classList.add("muted");
+        badge.textContent = "OFF";
+        badge.classList.add("off");
       }
     }
 
@@ -1016,6 +1145,7 @@
       state.completedIds = [];
       saveState();
       render();
+      closeSettingsMenu();
     }
 
     function debugLevelUp() {
@@ -1026,6 +1156,7 @@
       state.exp = 0;
       saveState();
       render();
+      closeSettingsMenu();
       playAlertSound();
       speakGuidance(`システム通知。レベルが${state.level}に上がりました。`);
     }
@@ -1033,8 +1164,9 @@
     function resetAllData() {
       state = { ...defaultState };
       saveState();
-      updateSoundButton();
+      updateSoundBadge();
       selectCourse("balance");
+      closeSettingsMenu();
     }
 
     function openModal(sub, main, desc) {
@@ -1089,7 +1221,7 @@
     if ("speechSynthesis" in window) {
       window.speechSynthesis.getVoices();
     }
-    updateSoundButton();
+    updateSoundBadge();
     selectCourse(state.course);
   </script>
 </body>
